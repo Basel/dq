@@ -48,4 +48,3 @@ BEGIN
         @adjusted_dq
     );
 END;
-GO
