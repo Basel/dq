@@ -1,10 +1,4 @@
-USE [master]
-GO
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-ALTER PROCEDURE [dq].[sp_dq_valid_format]
+CREATE PROCEDURE [dq].[sp_dq_valid_format]
     @execution_id INT
 AS
 BEGIN
