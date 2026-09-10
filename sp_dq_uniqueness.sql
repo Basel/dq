@@ -35,8 +35,7 @@ BEGIN
         @start_time DATETIME2,
         @execution_time_ms INT;
 
-    -- Select all active checks configured for the UNIQUENESS rule.
-    DECLARE uniqueness_cursor CURSOR FOR
+    DECLARE uniqueness_cursor CURSOR LOCAL FAST_FORWARD FOR
     SELECT
         c.check_id,
         c.schema_name,
@@ -46,7 +45,7 @@ BEGIN
         t.failure_threshold,
         c.severity_code,
         r.significance,
-        CASE WHEN p.parameter_value = 'FALSE' THEN 0 ELSE 1 END AS treat_null_as_failure
+        CASE WHEN p.parameter_value = 'FALSE' THEN 0 ELSE 1 END
     FROM dq.dq_check c
     INNER JOIN dq.dq_rule r ON c.rule_id = r.rule_id
     INNER JOIN dq.dq_threshold t ON c.check_id = t.check_id
@@ -68,29 +67,28 @@ BEGIN
         BEGIN TRY
             SET @start_time = SYSDATETIME();
 
-            -- Count a value as unique when it occurs exactly once.
-            IF @treat_null_as_failure = 1
-            BEGIN
-                SET @sql = N'
+            /*
+               Window functions cannot be nested directly inside COUNT/SUM.
+               Calculate the occurrence count per row first, then aggregate the
+               resulting pass/fail flags in an outer query.
+            */
+            SET @sql = N'
+                WITH ValueCounts AS
+                (
                     SELECT
-                        @records_tested_out = COUNT(*),
-                        @records_passed_out = SUM(CASE
-                            WHEN ' + QUOTENAME(@column_name) + N' IS NOT NULL
-                             AND COUNT(*) OVER (PARTITION BY ' + QUOTENAME(@column_name) + N') = 1
-                            THEN 1 ELSE 0 END)
-                    FROM ' + QUOTENAME(@schema_name) + N'.' + QUOTENAME(@table_name) + N';';
-            END
-            ELSE
-            BEGIN
-                SET @sql = N'
-                    SELECT
-                        @records_tested_out = COUNT(*),
-                        @records_passed_out = SUM(CASE
-                            WHEN ' + QUOTENAME(@column_name) + N' IS NULL THEN 1
-                            WHEN COUNT(*) OVER (PARTITION BY ' + QUOTENAME(@column_name) + N') = 1 THEN 1
-                            ELSE 0 END)
-                    FROM ' + QUOTENAME(@schema_name) + N'.' + QUOTENAME(@table_name) + N';';
-            END;
+                        ' + QUOTENAME(@column_name) + N' AS checked_value,
+                        COUNT(*) OVER (PARTITION BY ' + QUOTENAME(@column_name) + N') AS occurrence_count
+                    FROM ' + QUOTENAME(@schema_name) + N'.' + QUOTENAME(@table_name) + N'
+                )
+                SELECT
+                    @records_tested_out = COUNT(*),
+                    @records_passed_out = SUM(CASE
+                        WHEN ' + CASE WHEN @treat_null_as_failure = 1
+                            THEN N'checked_value IS NOT NULL AND occurrence_count = 1'
+                            ELSE N'checked_value IS NULL OR occurrence_count = 1'
+                        END + N'
+                        THEN 1 ELSE 0 END)
+                FROM ValueCounts;';
 
             EXEC sp_executesql
                 @sql,
@@ -109,7 +107,6 @@ BEGIN
                     CAST(@records_passed AS DECIMAL(18,4)) / @records_tested
                     AS DECIMAL(5,2));
 
-            -- Convert the score to PASS/WARNING/FAIL using the configured thresholds.
             IF @quality_percentage >= @warning_threshold
                 SET @status = 'PASS';
             ELSE IF @quality_percentage >= @failure_threshold
@@ -132,7 +129,6 @@ BEGIN
             );
         END TRY
         BEGIN CATCH
-            -- Capture the error as a result so one failed check does not stop the run.
             SET @execution_time_ms = DATEDIFF(MILLISECOND, @start_time, SYSDATETIME());
 
             INSERT INTO dq.dq_result (
