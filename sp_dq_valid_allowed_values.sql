@@ -1,3 +1,9 @@
+/*
+    VALID_ALLOWED_VALUES
+
+    Checks that values belong to a pipe-delimited configured list.
+    Values are trimmed before comparison.
+*/
 CREATE PROCEDURE [dq].[sp_dq_valid_allowed_values]
     @execution_id INT
 AS
@@ -11,7 +17,7 @@ BEGIN
         @quality_percentage DECIMAL(5,2), @status VARCHAR(20), @sql NVARCHAR(MAX), @start_time DATETIME2,
         @execution_time_ms INT;
 
-    DECLARE allowed_cursor CURSOR FOR
+    DECLARE allowed_cursor CURSOR LOCAL FAST_FORWARD FOR
     SELECT c.check_id, c.schema_name, c.table_name, c.column_name,
            t.warning_threshold, t.failure_threshold, p.parameter_value,
            c.severity_code, r.significance
@@ -30,16 +36,27 @@ BEGIN
     BEGIN
         BEGIN TRY
             SET @start_time = SYSDATETIME();
+
+            /* Evaluate each row first, then aggregate the validation flags. */
             SET @sql = N'
+                WITH RowValidation AS
+                (
+                    SELECT
+                        CASE
+                            WHEN EXISTS
+                            (
+                                SELECT 1
+                                FROM STRING_SPLIT(@allowed_values_in, ''|'') a
+                                WHERE LTRIM(RTRIM(a.value)) = LTRIM(RTRIM(CONVERT(VARCHAR(500), ' + QUOTENAME(@column_name) + N')))
+                            )
+                            THEN 1 ELSE 0
+                        END AS is_valid
+                    FROM ' + QUOTENAME(@schema_name) + N'.' + QUOTENAME(@table_name) + N'
+                )
                 SELECT
                     @records_tested_out = COUNT(*),
-                    @records_passed_out = SUM(CASE
-                        WHEN EXISTS (
-                            SELECT 1
-                            FROM STRING_SPLIT(@allowed_values_in, ''|'') a
-                            WHERE LTRIM(RTRIM(a.value)) = LTRIM(RTRIM(CONVERT(VARCHAR(500), ' + QUOTENAME(@column_name) + N')))
-                        ) THEN 1 ELSE 0 END)
-                FROM ' + QUOTENAME(@schema_name) + N'.' + QUOTENAME(@table_name) + N';';
+                    @records_passed_out = SUM(is_valid)
+                FROM RowValidation;';
 
             EXEC sp_executesql @sql,
                 N'@allowed_values_in VARCHAR(500), @records_tested_out INT OUTPUT, @records_passed_out INT OUTPUT',
@@ -70,4 +87,3 @@ BEGIN
     CLOSE allowed_cursor;
     DEALLOCATE allowed_cursor;
 END;
-GO
