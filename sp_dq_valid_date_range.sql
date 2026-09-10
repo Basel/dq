@@ -1,3 +1,9 @@
+/*
+    VALID_DATE_RANGE
+
+    Checks that configured date values fall between MIN_DATE and MAX_DATE.
+    Supports literal dates plus the dynamic MAX_DATE value GETDATE/TODAY.
+*/
 CREATE PROCEDURE [dq].[sp_dq_valid_date_range]
     @execution_id INT
 AS
@@ -11,7 +17,7 @@ BEGIN
         @records_tested INT, @records_passed INT, @records_failed INT, @quality_percentage DECIMAL(5,2),
         @status VARCHAR(20), @sql NVARCHAR(MAX), @start_time DATETIME2, @execution_time_ms INT;
 
-    DECLARE date_cursor CURSOR FOR
+    DECLARE date_cursor CURSOR LOCAL FAST_FORWARD FOR
     SELECT c.check_id, c.schema_name, c.table_name, c.column_name,
            t.warning_threshold, t.failure_threshold,
            pmin.parameter_value, pmax.parameter_value,
@@ -37,7 +43,12 @@ BEGIN
                     @records_passed_out = SUM(CASE
                         WHEN TRY_CONVERT(DATE, ' + QUOTENAME(@column_name) + N') IS NOT NULL
                          AND TRY_CONVERT(DATE, ' + QUOTENAME(@column_name) + N') >= TRY_CONVERT(DATE, @min_date_in)
-                         AND TRY_CONVERT(DATE, ' + QUOTENAME(@column_name) + N') <= TRY_CONVERT(DATE, @max_date_in)
+                         AND TRY_CONVERT(DATE, ' + QUOTENAME(@column_name) + N') <=
+                             CASE
+                                 WHEN UPPER(LTRIM(RTRIM(@max_date_in))) IN (''GETDATE'', ''TODAY'')
+                                 THEN CAST(GETDATE() AS DATE)
+                                 ELSE TRY_CONVERT(DATE, @max_date_in)
+                             END
                         THEN 1 ELSE 0 END)
                 FROM ' + QUOTENAME(@schema_name) + N'.' + QUOTENAME(@table_name) + N';';
 
@@ -69,4 +80,3 @@ BEGIN
     CLOSE date_cursor;
     DEALLOCATE date_cursor;
 END;
-GO
