@@ -5,18 +5,13 @@
     configurable key relationship and operator.
 
     Parameters:
-        SOURCE_SCHEMA, SOURCE_TABLE, SOURCE_COLUMN
         TARGET_SCHEMA, TARGET_TABLE, TARGET_COLUMN
         SOURCE_KEY_COLUMN, TARGET_KEY_COLUMN
         OPERATOR (=, <>, <, <=, >, >=)
 
-    Multiple target rows per source key are supported. A source row passes
-    when the configured comparison is true for every matching target row.
-    A source row with no matching target row fails, making the rule useful
-    for cross-table business-rule validation.
-
-    NULL source/target values do not satisfy the comparison and therefore
-    are counted as failures when a matching target row exists.
+    The source schema/table/column come from dq_check. A source row passes
+    when at least one target row exists for its key and no matching target
+    row violates the configured comparison.
 */
 CREATE PROCEDURE [dq].[sp_dq_cross_table]
     @execution_id INT
@@ -66,27 +61,35 @@ BEGIN
                 THROW 50004, 'CROSS_TABLE OPERATOR must be one of =, <>, <, <=, >, >=.', 1;
 
             /*
-               Compare each source row against all matching target rows.
-               NOT EXISTS returns true only when no violating target row exists.
-               EXISTS ensures that a missing target key is not silently passed.
+               Evaluate each source row first. The outer query then aggregates
+               the per-row validation result, avoiding aggregate/subquery errors.
             */
             SET @sql = N'
+                WITH RowValidation AS
+                (
+                    SELECT
+                        CASE
+                            WHEN EXISTS
+                            (
+                                SELECT 1
+                                FROM ' + QUOTENAME(@target_schema) + N'.' + QUOTENAME(@target_table) + N' tgt
+                                WHERE tgt.' + QUOTENAME(@target_key_column) + N' = src.' + QUOTENAME(@source_key_column) + N'
+                            )
+                            AND NOT EXISTS
+                            (
+                                SELECT 1
+                                FROM ' + QUOTENAME(@target_schema) + N'.' + QUOTENAME(@target_table) + N' tgt
+                                WHERE tgt.' + QUOTENAME(@target_key_column) + N' = src.' + QUOTENAME(@source_key_column) + N'
+                                  AND NOT (src.' + QUOTENAME(@column_name) + N' ' + @operator + N' tgt.' + QUOTENAME(@target_column) + N')
+                            )
+                            THEN 1 ELSE 0
+                        END AS is_valid
+                    FROM ' + QUOTENAME(@schema_name) + N'.' + QUOTENAME(@table_name) + N' src
+                )
                 SELECT
                     @records_tested_out = COUNT(*),
-                    @records_passed_out = SUM(CASE
-                        WHEN EXISTS (
-                            SELECT 1
-                            FROM ' + QUOTENAME(@target_schema) + N'.' + QUOTENAME(@target_table) + N' tgt
-                            WHERE tgt.' + QUOTENAME(@target_key_column) + N' = src.' + QUOTENAME(@source_key_column) + N'
-                        )
-                        AND NOT EXISTS (
-                            SELECT 1
-                            FROM ' + QUOTENAME(@target_schema) + N'.' + QUOTENAME(@target_table) + N' tgt
-                            WHERE tgt.' + QUOTENAME(@target_key_column) + N' = src.' + QUOTENAME(@source_key_column) + N'
-                              AND src.' + QUOTENAME(@column_name) + N' ' + @operator + N' tgt.' + QUOTENAME(@target_column) + N'
-                        )
-                        THEN 1 ELSE 0 END)
-                FROM ' + QUOTENAME(@schema_name) + N'.' + QUOTENAME(@table_name) + N' src;';
+                    @records_passed_out = SUM(is_valid)
+                FROM RowValidation;';
 
             EXEC sp_executesql @sql,
                 N'@records_tested_out INT OUTPUT, @records_passed_out INT OUTPUT',
@@ -127,4 +130,3 @@ BEGIN
     CLOSE cross_table_cursor;
     DEALLOCATE cross_table_cursor;
 END;
-GO
