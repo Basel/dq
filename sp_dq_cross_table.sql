@@ -12,6 +12,9 @@
     The source schema/table/column come from dq_check. A source row passes
     when at least one target row exists for its key and no matching target
     row violates the configured comparison.
+
+    NULL source/target values do not satisfy the comparison and are therefore
+    treated as failures when a target row exists.
 */
 CREATE PROCEDURE [dq].[sp_dq_cross_table]
     @execution_id INT
@@ -63,6 +66,7 @@ BEGIN
             /*
                Evaluate each source row first. The outer query then aggregates
                the per-row validation result, avoiding aggregate/subquery errors.
+               Explicit NULL checks make UNKNOWN comparisons count as failures.
             */
             SET @sql = N'
                 WITH RowValidation AS
@@ -80,7 +84,11 @@ BEGIN
                                 SELECT 1
                                 FROM ' + QUOTENAME(@target_schema) + N'.' + QUOTENAME(@target_table) + N' tgt
                                 WHERE tgt.' + QUOTENAME(@target_key_column) + N' = src.' + QUOTENAME(@source_key_column) + N'
-                                  AND NOT (src.' + QUOTENAME(@column_name) + N' ' + @operator + N' tgt.' + QUOTENAME(@target_column) + N')
+                                  AND (
+                                        src.' + QUOTENAME(@column_name) + N' IS NULL
+                                     OR tgt.' + QUOTENAME(@target_column) + N' IS NULL
+                                     OR NOT (src.' + QUOTENAME(@column_name) + N' ' + @operator + N' tgt.' + QUOTENAME(@target_column) + N')
+                                  )
                             )
                             THEN 1 ELSE 0
                         END AS is_valid
