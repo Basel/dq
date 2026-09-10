@@ -98,7 +98,7 @@ BEGIN
             SET @sql = N'INSERT INTO dq.dq_issue (execution_id,check_id,record_identifier,column_name,invalid_value,issue_type,issue_description)
 SELECT @eid,@cid,CAST(ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS VARCHAR(500)),@col,CONVERT(VARCHAR(1000),'+@qcol+N'),''MISSING_VALUE'',''Value is NULL or blank''
 FROM '+@qtable+N'
-WHERE '+@qcol+N' IS NULL OR LTRIM(RTRIM(CONVERT(VARCHAR(MAX),'+@qcol+N')))=''''';
+WHERE '+@qcol+N' IS NULL OR LTRIM(RTRIM(CONVERT(VARCHAR(MAX),'+@qcol+N'))) = CHAR(39)+CHAR(39)';
         END
         ELSE IF @rule_code = 'UNIQUENESS'
         BEGIN
@@ -112,7 +112,10 @@ WHERE EXISTS (SELECT 1 FROM '+@qtable+N' d WHERE t.'+@qcol+N'=d.'+@qcol+N' OR (t
             SET @sql = N'INSERT INTO dq.dq_issue (execution_id,check_id,record_identifier,column_name,invalid_value,issue_type,issue_description)
 SELECT @eid,@cid,CAST(ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS VARCHAR(500)),@col,CONVERT(VARCHAR(1000),'+@qcol+N'),''INVALID_EMAIL'',''Email does not match expected format''
 FROM '+@qtable+N'
-WHERE '+@qcol+N' IS NULL OR LTRIM(RTRIM(CONVERT(VARCHAR(MAX),'+@qcol+N')))=''''' OR '+@qcol+N' NOT LIKE ''%@%.__%'' OR '+@qcol+N' LIKE ''% %''';
+WHERE '+@qcol+N' IS NULL
+   OR LTRIM(RTRIM(CONVERT(VARCHAR(MAX),'+@qcol+N'))) = CHAR(39)+CHAR(39)
+   OR '+@qcol+N' NOT LIKE ''%@%.__%''
+   OR '+@qcol+N' LIKE ''% %''';
         END
         ELSE IF @rule_code='VALID_FORMAT' AND UPPER(ISNULL(@p3,''))='NL_POSTCODE'
         BEGIN
