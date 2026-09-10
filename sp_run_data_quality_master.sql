@@ -1,12 +1,4 @@
-USE [master]
-GO
-/****** Object:  StoredProcedure [dq].[sp_run_data_quality_master]    Script Date: 10-Sep-26 ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-
-ALTER PROCEDURE [dq].[sp_run_data_quality_master]
+CREATE PROCEDURE [dq].[sp_run_data_quality_master]
     @trigger_type VARCHAR(20) = 'MANUAL'
 AS
 BEGIN
