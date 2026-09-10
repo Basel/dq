@@ -282,6 +282,12 @@ Each check can have configurable warning and failure thresholds.
 
 The engine is metadata-driven: rules are reusable and checks are configured as data rather than hard-coded for individual source tables.
 
+## Historical DQ data and trend analysis
+
+Every execution is stored separately, including its execution metadata, individual check results and overall DQ score. Therefore, running the master procedure on a recurring basis automatically creates a historical DQ dataset that can be analyzed over time.
+
+The current implementation does not yet provide a dedicated built-in trend reporting or dashboard layer. However, the historical data required for trend analysis is already persisted in the DQ result tables and can be queried or connected to reporting tools.
+
 ## Current limitations / future extensions
 
 The current implementation does not yet provide:
@@ -289,7 +295,7 @@ The current implementation does not yet provide:
 - Composite/multi-column uniqueness
 - Arbitrary conditional business rules with complex boolean logic
 - Statistical distribution and anomaly detection
-- Historical DQ trend analysis
 - Full external verification of email addresses or other real-world entities
 - Issue capture for every rule type
 - Multiple alternative patterns inside a single `VALID_PATTERN` check
+- A dedicated built-in historical DQ trend reporting/dashboard layer
