@@ -1,6 +1,3 @@
-USE [master]
-GO
-
 /*
     Calculates and stores the adjusted overall DQ score for one execution.
 
@@ -13,7 +10,7 @@ GO
 
     quality_percentage and adjusted_dq use a 0-1 ratio scale.
 */
-CREATE OR ALTER PROCEDURE [dq].[sp_dq_overall]
+CREATE PROCEDURE [dq].[sp_dq_overall]
     @execution_id INT
 AS
 BEGIN
