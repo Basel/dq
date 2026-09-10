@@ -32,6 +32,10 @@ BEGIN
         EXEC dq.sp_dq_valid_email @execution_id = @execution_id;
         EXEC dq.sp_dq_valid_pattern @execution_id = @execution_id;
 
+        -- Freshness and cross-column rules
+        EXEC dq.sp_dq_freshness @execution_id = @execution_id;
+        EXEC dq.sp_dq_cross_column @execution_id = @execution_id;
+
         -- Future rule groups
         -- EXEC dq.sp_dq_referential @execution_id = @execution_id;
         -- EXEC dq.sp_dq_consistency @execution_id = @execution_id;
