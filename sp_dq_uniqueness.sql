@@ -4,6 +4,18 @@ SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
+
+/*
+    UNIQUENESS
+
+    Checks whether each value in the configured column occurs only once.
+    TREAT_NULL_AS_FAILURE controls whether NULL values fail the check.
+
+    quality_percentage uses a 0-1 ratio.
+    q_weight = severity_code * significance.
+    Severity: Low=1, Medium=2, High=3, Critical=4.
+    Significance ranges from 1 to 5.
+*/
 ALTER PROCEDURE [dq].[sp_dq_uniqueness]
     @execution_id INT
 AS
@@ -30,6 +42,7 @@ BEGIN
         @start_time DATETIME2,
         @execution_time_ms INT;
 
+    -- Select all active checks configured for the UNIQUENESS rule.
     DECLARE uniqueness_cursor CURSOR FOR
     SELECT
         c.check_id,
@@ -62,6 +75,7 @@ BEGIN
         BEGIN TRY
             SET @start_time = SYSDATETIME();
 
+            -- Count a value as unique when it occurs exactly once.
             IF @treat_null_as_failure = 1
             BEGIN
                 SET @sql = N'
@@ -102,6 +116,7 @@ BEGIN
                     CAST(@records_passed AS DECIMAL(18,4)) / @records_tested
                     AS DECIMAL(5,2));
 
+            -- Convert the score to PASS/WARNING/FAIL using the configured thresholds.
             IF @quality_percentage >= @warning_threshold
                 SET @status = 'PASS';
             ELSE IF @quality_percentage >= @failure_threshold
@@ -110,7 +125,6 @@ BEGIN
                 SET @status = 'FAIL';
 
             SET @q_weight = @severity_code * @significance;
-
             SET @execution_time_ms = DATEDIFF(MILLISECOND, @start_time, SYSDATETIME());
 
             INSERT INTO dq.dq_result (
@@ -125,6 +139,7 @@ BEGIN
             );
         END TRY
         BEGIN CATCH
+            -- Capture the error as a result so one failed check does not stop the run.
             SET @execution_time_ms = DATEDIFF(MILLISECOND, @start_time, SYSDATETIME());
 
             INSERT INTO dq.dq_result (
