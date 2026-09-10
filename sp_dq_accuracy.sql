@@ -1,10 +1,3 @@
-USE [master]
-GO
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-
 CREATE PROCEDURE [dq].[sp_dq_accuracy]
     @execution_id INT
 AS
