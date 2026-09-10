@@ -15,4 +15,5 @@ CREATE TABLE [dq].[dq_issue](
 	[issue_type] [varchar](100) NOT NULL,
 	[issue_description] [varchar](1000) NULL,
 	[detected_at] [datetime2](7) NOT NULL
+        CONSTRAINT DF_dq_issue_detected_at DEFAULT SYSDATETIME()
 )
