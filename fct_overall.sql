@@ -17,7 +17,6 @@
 
     significance ranges from 1 to 5.
 */
-USE [master]
 GO
 
 CREATE TABLE [dq].[fct_overall](
