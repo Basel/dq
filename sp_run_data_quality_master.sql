@@ -7,8 +7,18 @@ BEGIN
     DECLARE @execution_id INT;
 
     BEGIN TRY
-        INSERT INTO dq.dq_execution (trigger_type)
-        VALUES (@trigger_type);
+        INSERT INTO dq.dq_execution
+        (
+            start_time,
+            status,
+            trigger_type
+        )
+        VALUES
+        (
+            SYSDATETIME(),
+            'RUNNING',
+            @trigger_type
+        );
 
         SET @execution_id = SCOPE_IDENTITY();
 
