@@ -1,3 +1,16 @@
+/*
+    VALID_PATTERN
+
+    Generic character-pattern validation.
+
+    Pattern tokens:
+      9 = digit
+      A = uppercase letter
+      X = letter or digit
+      any other character = literal
+
+    The comparison is evaluated per row first and aggregated afterwards.
+*/
 CREATE PROCEDURE [dq].[sp_dq_valid_pattern]
     @execution_id INT
 AS
@@ -11,7 +24,7 @@ BEGIN
         @quality_percentage DECIMAL(5,2), @status VARCHAR(20), @sql NVARCHAR(MAX), @start_time DATETIME2,
         @execution_time_ms INT;
 
-    DECLARE pattern_cursor CURSOR FOR
+    DECLARE pattern_cursor CURSOR LOCAL FAST_FORWARD FOR
     SELECT c.check_id, c.schema_name, c.table_name, c.column_name,
            t.warning_threshold, t.failure_threshold, p.parameter_value,
            c.severity_code, r.significance
@@ -31,27 +44,51 @@ BEGIN
         BEGIN TRY
             SET @start_time = SYSDATETIME();
 
-            -- Pattern syntax:
-            -- 9 = digit, A = letter, X = letter or digit, all other characters are literals.
-            -- Example: 9999AA = Dutch postcode, AA-99-99 = license plate.
+            /*
+               Validate each row in a derived table. This avoids SQL Server's
+               restriction on using a subquery directly inside an aggregate
+               expression such as SUM(CASE WHEN EXISTS(...) THEN 1 END).
+            */
             SET @sql = N'
+                WITH RowValidation AS
+                (
+                    SELECT
+                        CASE
+                            WHEN ' + QUOTENAME(@column_name) + N' IS NOT NULL
+                             AND LEN(CONVERT(VARCHAR(500), ' + QUOTENAME(@column_name) + N')) = LEN(@pattern_in)
+                             AND NOT EXISTS
+                             (
+                                 SELECT 1
+                                 FROM
+                                 (
+                                     SELECT TOP (500)
+                                            ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS n
+                                     FROM sys.all_objects a
+                                     CROSS JOIN sys.all_objects b
+                                 ) nums
+                                 CROSS APPLY
+                                 (
+                                     SELECT
+                                         SUBSTRING(@pattern_in, nums.n, 1) AS p,
+                                         SUBSTRING(CONVERT(VARCHAR(500), ' + QUOTENAME(@column_name) + N'), nums.n, 1) AS v
+                                 ) x
+                                 WHERE nums.n <= LEN(@pattern_in)
+                                   AND
+                                   (
+                                        (x.p = ''9'' AND x.v NOT LIKE ''[0-9]'')
+                                     OR (x.p = ''A'' AND x.v COLLATE Latin1_General_100_BIN2 NOT LIKE ''[A-Z]'')
+                                     OR (x.p = ''X'' AND x.v COLLATE Latin1_General_100_BIN2 NOT LIKE ''[A-Za-z0-9]'')
+                                     OR (x.p NOT IN (''9'',''A'',''X'') AND x.v <> x.p)
+                                   )
+                             )
+                            THEN 1 ELSE 0
+                        END AS is_valid
+                    FROM ' + QUOTENAME(@schema_name) + N'.' + QUOTENAME(@table_name) + N'
+                )
                 SELECT
                     @records_tested_out = COUNT(*),
-                    @records_passed_out = SUM(CASE
-                        WHEN ' + QUOTENAME(@column_name) + N' IS NOT NULL
-                         AND LEN(CONVERT(VARCHAR(500), ' + QUOTENAME(@column_name) + N')) = LEN(@pattern_in)
-                         AND ' + QUOTENAME(@column_name) + N' COLLATE Latin1_General_100_BIN2 NOT LIKE ''%[^0-9A-Za-z -]%''
-                         AND NOT EXISTS (
-                             SELECT 1
-                             FROM (SELECT TOP (500) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS n FROM sys.all_objects) nums
-                             CROSS APPLY (SELECT SUBSTRING(@pattern_in, nums.n, 1) AS p, SUBSTRING(CONVERT(VARCHAR(500), ' + QUOTENAME(@column_name) + N'), nums.n, 1) AS v) x
-                             WHERE nums.n <= LEN(@pattern_in)
-                               AND ((x.p = ''9'' AND x.v NOT LIKE ''[0-9]'')
-                                OR (x.p = ''A'' AND x.v COLLATE Latin1_General_100_BIN2 NOT LIKE ''[A-Z]'')
-                                OR (x.p = ''X'' AND x.v COLLATE Latin1_General_100_BIN2 NOT LIKE ''[A-Za-z0-9]'' )
-                                OR (x.p NOT IN (''9'',''A'',''X'') AND x.v <> x.p))
-                        THEN 1 ELSE 0 END)
-                FROM ' + QUOTENAME(@schema_name) + N'.' + QUOTENAME(@table_name) + N';';
+                    @records_passed_out = SUM(is_valid)
+                FROM RowValidation;';
 
             EXEC sp_executesql @sql,
                 N'@pattern_in VARCHAR(500), @records_tested_out INT OUTPUT, @records_passed_out INT OUTPUT',
@@ -81,4 +118,3 @@ BEGIN
     CLOSE pattern_cursor;
     DEALLOCATE pattern_cursor;
 END;
-GO
