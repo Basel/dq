@@ -1,3 +1,10 @@
+/*
+    REFERENTIAL_INTEGRITY
+
+    Checks that values in the source column exist in a configured reference
+    table/column. NULL source values are treated as valid by this rule; use
+    COMPLETENESS separately when NULLs are not allowed.
+*/
 CREATE PROCEDURE [dq].[sp_dq_referential]
     @execution_id INT
 AS
@@ -32,22 +39,39 @@ BEGIN
     BEGIN
         BEGIN TRY
             SET @start_time = SYSDATETIME();
+
+            /* Evaluate referential validity per row, then aggregate the flags. */
             SET @sql = N'
+                WITH RowValidation AS
+                (
+                    SELECT
+                        CASE
+                            WHEN t.' + QUOTENAME(@column_name) + N' IS NULL
+                              OR EXISTS
+                              (
+                                  SELECT 1
+                                  FROM ' + QUOTENAME(@ref_schema) + N'.' + QUOTENAME(@ref_table) + N' r
+                                  WHERE r.' + QUOTENAME(@ref_column) + N' = t.' + QUOTENAME(@column_name) + N'
+                              )
+                            THEN 1 ELSE 0
+                        END AS is_valid
+                    FROM ' + QUOTENAME(@schema_name) + N'.' + QUOTENAME(@table_name) + N' t
+                )
                 SELECT
-                    @tested = COUNT_BIG(1),
-                    @passed = SUM(CASE WHEN t.' + QUOTENAME(@column_name) + N' IS NULL
-                                             OR EXISTS (SELECT 1 FROM ' + QUOTENAME(@ref_schema) + N'.' + QUOTENAME(@ref_table) + N' r
-                                                        WHERE r.' + QUOTENAME(@ref_column) + N' = t.' + QUOTENAME(@column_name) + N')
-                                       THEN 1 ELSE 0 END)
-                FROM ' + QUOTENAME(@schema_name) + N'.' + QUOTENAME(@table_name) + N' t;';
+                    @tested = COUNT(*),
+                    @passed = SUM(is_valid)
+                FROM RowValidation;';
+
             EXEC sp_executesql @sql,
                 N'@tested INT OUTPUT,@passed INT OUTPUT', @tested=@records_tested OUTPUT,@passed=@records_passed OUTPUT;
 
-            SET @records_tested=ISNULL(@records_tested,0); SET @records_passed=ISNULL(@records_passed,0);
+            SET @records_tested=ISNULL(@records_tested,0);
+            SET @records_passed=ISNULL(@records_passed,0);
             SET @records_failed=@records_tested-@records_passed;
             SET @quality_percentage=CASE WHEN @records_tested=0 THEN 0 ELSE CAST(CAST(@records_passed AS DECIMAL(18,4))/@records_tested AS DECIMAL(5,2)) END;
             SET @status=CASE WHEN @quality_percentage>=@warning_threshold THEN 'PASS' WHEN @quality_percentage>=@failure_threshold THEN 'WARNING' ELSE 'FAIL' END;
             SET @execution_time_ms=DATEDIFF(MILLISECOND,@start_time,SYSDATETIME());
+
             INSERT INTO dq.dq_result(execution_id,check_id,records_tested,records_passed,records_failed,quality_percentage,status,q_weight,execution_time_ms,error_message)
             VALUES(@execution_id,@check_id,@records_tested,@records_passed,@records_failed,@quality_percentage,@status,@severity_code*@significance,@execution_time_ms,NULL);
         END TRY
@@ -56,8 +80,11 @@ BEGIN
             INSERT INTO dq.dq_result(execution_id,check_id,records_tested,records_passed,records_failed,quality_percentage,status,q_weight,execution_time_ms,error_message)
             VALUES(@execution_id,@check_id,0,0,0,0,'ERROR',@severity_code*@significance,@execution_time_ms,ERROR_MESSAGE());
         END CATCH;
+
         FETCH NEXT FROM c INTO @check_id,@schema_name,@table_name,@column_name,@ref_schema,@ref_table,@ref_column,
             @warning_threshold,@failure_threshold,@severity_code,@significance;
     END
-    CLOSE c; DEALLOCATE c;
+
+    CLOSE c;
+    DEALLOCATE c;
 END;
