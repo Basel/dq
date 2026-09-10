@@ -1,10 +1,3 @@
-USE [master]
-GO
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-
 CREATE PROCEDURE [dq].[sp_dq_freshness]
     @execution_id INT
 AS
@@ -83,4 +76,3 @@ BEGIN
     CLOSE freshness_cursor;
     DEALLOCATE freshness_cursor;
 END;
-GO
