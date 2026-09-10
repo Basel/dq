@@ -1,14 +1,4 @@
-USE [master]
-GO
-/****** Object:  StoredProcedure [dq].[sp_dq_capture_issues]    Script Date: 10-Sep-26 12:13:16 PM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-
---------------------------
----- dq_capture_issues
-ALTER   PROCEDURE [dq].[sp_dq_capture_issues]
+CREATE   PROCEDURE [dq].[sp_dq_capture_issues]
     @execution_id INT
 AS
 BEGIN
