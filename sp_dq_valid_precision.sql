@@ -1,3 +1,9 @@
+/*
+    VALID_PRECISION
+
+    Checks numeric values and enforces a maximum number of meaningful decimal
+    places. Trailing zeroes are ignored, so 12.3400 has 2 decimal places.
+*/
 CREATE PROCEDURE [dq].[sp_dq_valid_precision]
     @execution_id INT
 AS
@@ -11,7 +17,7 @@ BEGIN
         @quality_percentage DECIMAL(5,2), @status VARCHAR(20), @sql NVARCHAR(MAX), @start_time DATETIME2,
         @execution_time_ms INT;
 
-    DECLARE precision_cursor CURSOR FOR
+    DECLARE precision_cursor CURSOR LOCAL FAST_FORWARD FOR
     SELECT c.check_id, c.schema_name, c.table_name, c.column_name,
            t.warning_threshold, t.failure_threshold,
            TRY_CONVERT(INT, p.parameter_value), c.severity_code, r.significance
@@ -39,9 +45,29 @@ BEGIN
                     @records_passed_out = SUM(CASE
                         WHEN TRY_CONVERT(DECIMAL(38,18), ' + QUOTENAME(@column_name) + N') IS NOT NULL
                          AND (
-                            CHARINDEX(''.'', CONVERT(VARCHAR(500), ' + QUOTENAME(@column_name) + N')) = 0
-                            OR LEN(RTRIM(SUBSTRING(CONVERT(VARCHAR(500), ' + QUOTENAME(@column_name) + N'), CHARINDEX(''.'', CONVERT(VARCHAR(500), ' + QUOTENAME(@column_name) + N')) + 1, 500))) <= @decimal_places_in
+                            CHARINDEX(''.'', CONVERT(VARCHAR(100), TRY_CONVERT(DECIMAL(38,18), ' + QUOTENAME(@column_name) + N'))) = 0
+                            OR LEN(
+                                REVERSE(
+                                    SUBSTRING(
+                                        REVERSE(CONVERT(VARCHAR(100), TRY_CONVERT(DECIMAL(38,18), ' + QUOTENAME(@column_name) + N'))),
+                                        1,
+                                        CHARINDEX(''.'', REVERSE(CONVERT(VARCHAR(100), TRY_CONVERT(DECIMAL(38,18), ' + QUOTENAME(@column_name) + N')))) - 1
+                                    )
+                                )
+                            ) <= @decimal_places_in
                          )
+                        THEN 1 ELSE 0 END)
+                FROM ' + QUOTENAME(@schema_name) + N'.' + QUOTENAME(@table_name) + N';';
+
+            /* Simpler and robust precision calculation using numeric multiplication.
+               A value passes when rounding it to the configured scale does not change it. */
+            SET @sql = N'
+                SELECT
+                    @records_tested_out = COUNT(*),
+                    @records_passed_out = SUM(CASE
+                        WHEN TRY_CONVERT(DECIMAL(38,18), ' + QUOTENAME(@column_name) + N') IS NOT NULL
+                         AND TRY_CONVERT(DECIMAL(38,18), ' + QUOTENAME(@column_name) + N') =
+                             ROUND(TRY_CONVERT(DECIMAL(38,18), ' + QUOTENAME(@column_name) + N'), @decimal_places_in)
                         THEN 1 ELSE 0 END)
                 FROM ' + QUOTENAME(@schema_name) + N'.' + QUOTENAME(@table_name) + N';';
 
@@ -74,4 +100,3 @@ BEGIN
     CLOSE precision_cursor;
     DEALLOCATE precision_cursor;
 END;
-GO
