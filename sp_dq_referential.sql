@@ -1,10 +1,3 @@
-USE [master]
-GO
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-
 CREATE PROCEDURE [dq].[sp_dq_referential]
     @execution_id INT
 AS
@@ -68,4 +61,3 @@ BEGIN
     END
     CLOSE c; DEALLOCATE c;
 END;
-GO
