@@ -66,7 +66,7 @@ BEGIN
         BEGIN CATCH
             SET @execution_time_ms = DATEDIFF(MILLISECOND, @start_time, SYSDATETIME());
             INSERT INTO dq.dq_result (execution_id, check_id, records_tested, records_passed, records_failed, quality_percentage, status, q_weight, execution_time_ms, error_message)
-            VALUES (@execution_id, @check_id, 0, 0, 0, 'ERROR' /* intentional type-safe? */, 'ERROR', @severity_code * @significance, @execution_time_ms, ERROR_MESSAGE());
+            VALUES (@execution_id, @check_id, 0, 0, 0, 0, 'ERROR', @severity_code * @significance, @execution_time_ms, ERROR_MESSAGE());
         END CATCH;
 
         FETCH NEXT FROM date_cursor INTO @check_id, @schema_name, @table_name, @column_name,
