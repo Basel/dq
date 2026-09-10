@@ -5,6 +5,21 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
+/*
+    VOLUME
+
+    Validates table row count against an optional minimum and/or maximum.
+    MIN_ROWS and MAX_ROWS are configured in dq_check_parameters.
+
+    This is a table-level check, so one logical record is tested:
+        1 = row count satisfies the configured limits
+        0 = row count is outside the limits
+
+    quality_percentage therefore becomes 1.00 or 0.00.
+    q_weight = severity_code * significance.
+    Severity: Low=1, Medium=2, High=3, Critical=4.
+    Significance ranges from 1 to 5.
+*/
 CREATE PROCEDURE [dq].[sp_dq_volume]
     @execution_id INT
 AS
@@ -15,6 +30,7 @@ BEGIN
             @records_tested INT,@records_passed INT,@records_failed INT,@quality_percentage DECIMAL(5,2),@status VARCHAR(20),
             @sql NVARCHAR(MAX),@row_count BIGINT,@start_time DATETIME2,@execution_time_ms INT;
 
+    -- Select active volume checks with at least one configured row-count boundary.
     DECLARE c CURSOR LOCAL FAST_FORWARD FOR
     SELECT ch.check_id,ch.schema_name,ch.table_name,
            TRY_CONVERT(BIGINT,p1.parameter_value),TRY_CONVERT(BIGINT,p2.parameter_value),
@@ -32,6 +48,8 @@ BEGIN
     BEGIN
         BEGIN TRY
             SET @start_time=SYSDATETIME();
+
+            -- Count the target table and evaluate it against the configured boundaries.
             SET @sql=N'SELECT @rc=COUNT_BIG(1) FROM '+QUOTENAME(@schema_name)+N'.'+QUOTENAME(@table_name)+N';';
             EXEC sp_executesql @sql,N'@rc BIGINT OUTPUT',@rc=@row_count OUTPUT;
             SET @row_count=ISNULL(@row_count,0);
@@ -45,6 +63,7 @@ BEGIN
             VALUES(@execution_id,@check_id,@records_tested,@records_passed,@records_failed,@quality_percentage,@status,@severity_code*@significance,@execution_time_ms,NULL);
         END TRY
         BEGIN CATCH
+            -- Capture errors as check results instead of terminating the overall execution.
             SET @execution_time_ms=DATEDIFF(MILLISECOND,@start_time,SYSDATETIME());
             INSERT INTO dq.dq_result(execution_id,check_id,records_tested,records_passed,records_failed,quality_percentage,status,q_weight,execution_time_ms,error_message)
             VALUES(@execution_id,@check_id,0,0,0,0,'ERROR',@severity_code*@significance,@execution_time_ms,ERROR_MESSAGE());
