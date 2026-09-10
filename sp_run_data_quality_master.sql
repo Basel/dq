@@ -29,6 +29,8 @@ BEGIN
         EXEC dq.sp_dq_valid_date_range @execution_id = @execution_id;
         EXEC dq.sp_dq_valid_allowed_values @execution_id = @execution_id;
         EXEC dq.sp_dq_valid_precision @execution_id = @execution_id;
+        EXEC dq.sp_dq_valid_email @execution_id = @execution_id;
+        EXEC dq.sp_dq_valid_pattern @execution_id = @execution_id;
 
         -- Future rule groups
         -- EXEC dq.sp_dq_referential @execution_id = @execution_id;
