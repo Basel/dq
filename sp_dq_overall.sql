@@ -1,6 +1,18 @@
 USE [master]
 GO
 
+/*
+    Calculates and stores the adjusted overall DQ score for one execution.
+
+    The score is a weighted average of all check results for the execution:
+        SUM(quality_percentage * q_weight) / SUM(q_weight)
+
+    q_weight = severity_code * significance.
+    Severity: Low=1, Medium=2, High=3, Critical=4.
+    Significance ranges from 1 to 5.
+
+    quality_percentage and adjusted_dq use a 0-1 ratio scale.
+*/
 CREATE OR ALTER PROCEDURE [dq].[sp_dq_overall]
     @execution_id INT
 AS
@@ -10,6 +22,7 @@ BEGIN
     DECLARE
         @adjusted_dq DECIMAL(5,2);
 
+    -- Calculate the weighted DQ score across all checks in this execution.
     SELECT
         @adjusted_dq =
             CASE
@@ -28,6 +41,7 @@ BEGIN
 
     SET @adjusted_dq = ISNULL(@adjusted_dq, 0);
 
+    -- Store one final overall score per execution.
     INSERT INTO dq.fct_overall (
         execution_id,
         adjusted_dq
