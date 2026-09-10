@@ -36,9 +36,12 @@ BEGIN
         EXEC dq.sp_dq_freshness @execution_id = @execution_id;
         EXEC dq.sp_dq_cross_column @execution_id = @execution_id;
 
-        -- Future rule groups
-        -- EXEC dq.sp_dq_referential @execution_id = @execution_id;
-        -- EXEC dq.sp_dq_consistency @execution_id = @execution_id;
+        -- Cross-table and table-level rules
+        EXEC dq.sp_dq_referential @execution_id = @execution_id;
+        EXEC dq.sp_dq_accuracy @execution_id = @execution_id;
+        EXEC dq.sp_dq_consistency @execution_id = @execution_id;
+        EXEC dq.sp_dq_volume @execution_id = @execution_id;
+        EXEC dq.sp_dq_schema_drift @execution_id = @execution_id;
 
         EXEC dq.sp_dq_capture_issues @execution_id = @execution_id;
         EXEC dq.sp_dq_overall @execution_id = @execution_id;
