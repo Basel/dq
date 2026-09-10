@@ -1,10 +1,3 @@
-USE [master]
-GO
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-
 /*
     UNIQUENESS
 
@@ -16,7 +9,7 @@ GO
     Severity: Low=1, Medium=2, High=3, Critical=4.
     Significance ranges from 1 to 5.
 */
-ALTER PROCEDURE [dq].[sp_dq_uniqueness]
+CREATE PROCEDURE [dq].[sp_dq_uniqueness]
     @execution_id INT
 AS
 BEGIN
