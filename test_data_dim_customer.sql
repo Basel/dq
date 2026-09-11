@@ -1,7 +1,7 @@
 /*
     Test data for dbo.dim_customer
     --------------------------------
-    450,000 rows are generated intentionally with a mixture of valid and invalid values.
+    350,000 rows are generated intentionally with a mixture of valid and invalid values.
 
     Intentional DQ issues include:
       - NULL/blank required values
@@ -19,7 +19,7 @@
 
 ;WITH Numbers AS
 (
-    SELECT TOP (450000)
+    SELECT TOP (350000)
            ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS n
     FROM sys.all_objects a
     CROSS JOIN sys.all_objects b
@@ -86,12 +86,16 @@ SELECT
     END,
     CASE WHEN n % 25 = 0 THEN NULL WHEN n % 2 = 0 THEN 1 ELSE 0 END,
     DATEADD(DAY, -(n % 120), CAST('2026-09-01' AS DATE)),
-    CASE
-        WHEN n % 41 = 0 THEN CAST('1850-01-01' AS DATE)
-        WHEN n % 47 = 0 THEN DATEADD(DAY, 30, CAST(GETDATE() AS DATE))
-        WHEN n % 53 = 0 THEN NULL
-        ELSE DATEADD(DAY, -(8000 + n * 11), CAST(GETDATE() AS DATE))
-    END,
+CASE
+    WHEN n % 41 = 0 THEN CAST('1850-01-01' AS DATE)
+    WHEN n % 47 = 0 THEN DATEADD(DAY, 30, CAST(GETDATE() AS DATE))
+    WHEN n % 53 = 0 THEN NULL
+    ELSE DATEADD(
+        DAY,
+        -(8000 + (n % 3000)),
+        CAST(GETDATE() AS DATE)
+    )
+END,
     CASE
         WHEN n % 17 = 0 THEN DATEADD(HOUR, -72, SYSDATETIME())
         WHEN n % 29 = 0 THEN DATEADD(HOUR, -30, SYSDATETIME())
