@@ -1,4 +1,4 @@
-CREATE PROCEDURE [dq].[sp_run_data_quality_master]
+CREATE PROCEDURE [dq].[sp_0_run_data_quality_master]
     @trigger_type VARCHAR(20) = 'MANUAL'
 AS
 BEGIN
@@ -22,33 +22,26 @@ BEGIN
 
         SET @execution_id = SCOPE_IDENTITY();
 
-        EXEC dq.sp_dq_completeness @execution_id = @execution_id;
-        EXEC dq.sp_dq_uniqueness @execution_id = @execution_id;
-        EXEC dq.sp_dq_valid_format @execution_id = @execution_id;
-
-        -- Validity rules
-        EXEC dq.sp_dq_valid_range @execution_id = @execution_id;
-        EXEC dq.sp_dq_valid_date_range @execution_id = @execution_id;
-        EXEC dq.sp_dq_valid_allowed_values @execution_id = @execution_id;
-        EXEC dq.sp_dq_valid_precision @execution_id = @execution_id;
-        EXEC dq.sp_dq_valid_email @execution_id = @execution_id;
-        EXEC dq.sp_dq_valid_pattern @execution_id = @execution_id;
-        EXEC dq.sp_dq_valid_suffix @execution_id = @execution_id;
-
-        -- Freshness and same-table cross-column rules
-        EXEC dq.sp_dq_freshness @execution_id = @execution_id;
-        EXEC dq.sp_dq_cross_column @execution_id = @execution_id;
-
-        -- Cross-table and table-level rules
-        EXEC dq.sp_dq_cross_table @execution_id = @execution_id;
-        EXEC dq.sp_dq_referential @execution_id = @execution_id;
-        EXEC dq.sp_dq_accuracy @execution_id = @execution_id;
-        EXEC dq.sp_dq_consistency @execution_id = @execution_id;
-        EXEC dq.sp_dq_volume @execution_id = @execution_id;
-        EXEC dq.sp_dq_schema_drift @execution_id = @execution_id;
-
-        EXEC dq.sp_dq_capture_issues @execution_id = @execution_id;
-        EXEC dq.sp_dq_overall @execution_id = @execution_id;
+        EXEC dq.sp_1_dq_completeness @execution_id = @execution_id;
+        EXEC dq.sp_2_dq_uniqueness @execution_id = @execution_id;
+        EXEC dq.sp_3_dq_valid_format @execution_id = @execution_id;
+        EXEC dq.sp_4_dq_valid_range @execution_id = @execution_id;
+        EXEC dq.sp_5_dq_valid_date_range @execution_id = @execution_id;
+        EXEC dq.sp_6_dq_valid_allowed_values @execution_id = @execution_id;
+        EXEC dq.sp_7_dq_valid_precision @execution_id = @execution_id;
+        EXEC dq.sp_8_dq_valid_email @execution_id = @execution_id;
+        EXEC dq.sp_9_dq_valid_pattern @execution_id = @execution_id;
+        EXEC dq.sp_10_dq_valid_suffix @execution_id = @execution_id;
+        EXEC dq.sp_11_dq_freshness @execution_id = @execution_id;
+        EXEC dq.sp_12_dq_cross_column @execution_id = @execution_id;
+        EXEC dq.sp_13_dq_cross_table @execution_id = @execution_id;
+        EXEC dq.sp_14_dq_referential @execution_id = @execution_id;
+        EXEC dq.sp_15_dq_accuracy @execution_id = @execution_id;
+        EXEC dq.sp_16_dq_consistency @execution_id = @execution_id;
+        EXEC dq.sp_17_dq_volume @execution_id = @execution_id;
+        EXEC dq.sp_18_dq_schema_drift @execution_id = @execution_id;
+        EXEC dq.sp_20_dq_capture_issues @execution_id = @execution_id;
+        EXEC dq.sp_19_dq_overall @execution_id = @execution_id;
 
         UPDATE dq.dq_execution
         SET end_time = SYSDATETIME(), status = 'COMPLETED'
