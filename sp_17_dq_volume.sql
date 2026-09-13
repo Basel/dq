@@ -13,7 +13,7 @@
     Severity: Low=1, Medium=2, High=3, Critical=4.
     Significance ranges from 1 to 5.
 */
-CREATE PROCEDURE [dq].[sp_dq_volume]
+CREATE PROCEDURE [dq].[sp_17_dq_volume]
     @execution_id INT
 AS
 BEGIN
@@ -41,8 +41,6 @@ BEGIN
     BEGIN
         BEGIN TRY
             SET @start_time=SYSDATETIME();
-
-            -- Count the target table and evaluate it against the configured boundaries.
             SET @sql=N'SELECT @rc=COUNT_BIG(1) FROM '+QUOTENAME(@schema_name)+N'.'+QUOTENAME(@table_name)+N';';
             EXEC sp_executesql @sql,N'@rc BIGINT OUTPUT',@rc=@row_count OUTPUT;
             SET @row_count=ISNULL(@row_count,0);
@@ -56,7 +54,6 @@ BEGIN
             VALUES(@execution_id,@check_id,@records_tested,@records_passed,@records_failed,@quality_percentage,@status,@severity_code*@significance,@execution_time_ms,NULL);
         END TRY
         BEGIN CATCH
-            -- Capture errors as check results instead of terminating the overall execution.
             SET @execution_time_ms=DATEDIFF(MILLISECOND,@start_time,SYSDATETIME());
             INSERT INTO dq.dq_result(execution_id,check_id,records_tested,records_passed,records_failed,quality_percentage,status,q_weight,execution_time_ms,error_message)
             VALUES(@execution_id,@check_id,0,0,0,0,'ERROR',@severity_code*@significance,@execution_time_ms,ERROR_MESSAGE());

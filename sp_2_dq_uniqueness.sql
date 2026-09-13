@@ -9,7 +9,7 @@
     Severity: Low=1, Medium=2, High=3, Critical=4.
     Significance ranges from 1 to 5.
 */
-CREATE PROCEDURE [dq].[sp_dq_uniqueness]
+CREATE PROCEDURE [dq].[sp_2_dq_uniqueness]
     @execution_id INT
 AS
 BEGIN

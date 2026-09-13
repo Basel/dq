@@ -1,4 +1,4 @@
-CREATE PROCEDURE [dq].[sp_dq_valid_range]
+CREATE PROCEDURE [dq].[sp_4_dq_valid_range]
     @execution_id INT
 AS
 BEGIN

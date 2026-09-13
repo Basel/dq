@@ -16,7 +16,7 @@
     NULL source/target values do not satisfy the comparison and are therefore
     treated as failures when a target row exists.
 */
-CREATE PROCEDURE [dq].[sp_dq_cross_table]
+CREATE PROCEDURE [dq].[sp_13_dq_cross_table]
     @execution_id INT
 AS
 BEGIN
@@ -63,11 +63,6 @@ BEGIN
             IF @operator NOT IN ('=', '<>', '<', '<=', '>', '>=')
                 THROW 50004, 'CROSS_TABLE OPERATOR must be one of =, <>, <, <=, >, >=.', 1;
 
-            /*
-               Evaluate each source row first. The outer query then aggregates
-               the per-row validation result, avoiding aggregate/subquery errors.
-               Explicit NULL checks make UNKNOWN comparisons count as failures.
-            */
             SET @sql = N'
                 WITH RowValidation AS
                 (

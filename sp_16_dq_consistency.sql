@@ -1,4 +1,4 @@
-CREATE PROCEDURE [dq].[sp_dq_consistency]
+CREATE PROCEDURE [dq].[sp_16_dq_consistency]
     @execution_id INT
 AS
 BEGIN

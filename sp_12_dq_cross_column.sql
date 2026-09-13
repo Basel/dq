@@ -1,4 +1,4 @@
-CREATE PROCEDURE [dq].[sp_dq_cross_column]
+CREATE PROCEDURE [dq].[sp_12_dq_cross_column]
     @execution_id INT
 AS
 BEGIN

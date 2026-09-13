@@ -1,4 +1,4 @@
-CREATE PROCEDURE [dq].[sp_dq_capture_issues]
+CREATE PROCEDURE [dq].[sp_20_dq_capture_issues]
     @execution_id INT
 AS
 BEGIN

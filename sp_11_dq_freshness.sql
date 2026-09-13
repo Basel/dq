@@ -1,4 +1,4 @@
-CREATE PROCEDURE [dq].[sp_dq_freshness]
+CREATE PROCEDURE [dq].[sp_11_dq_freshness]
     @execution_id INT
 AS
 BEGIN

@@ -4,7 +4,7 @@
     Checks numeric values and enforces a maximum number of meaningful decimal
     places. Trailing zeroes are ignored, so 12.3400 has 2 decimal places.
 */
-CREATE PROCEDURE [dq].[sp_dq_valid_precision]
+CREATE PROCEDURE [dq].[sp_7_dq_valid_precision]
     @execution_id INT
 AS
 BEGIN
@@ -39,28 +39,6 @@ BEGIN
             IF @decimal_places IS NULL OR @decimal_places < 0
                 THROW 50002, 'DECIMAL_PLACES must be a non-negative integer.', 1;
 
-            SET @sql = N'
-                SELECT
-                    @records_tested_out = COUNT(*),
-                    @records_passed_out = SUM(CASE
-                        WHEN TRY_CONVERT(DECIMAL(38,18), ' + QUOTENAME(@column_name) + N') IS NOT NULL
-                         AND (
-                            CHARINDEX(''.'', CONVERT(VARCHAR(100), TRY_CONVERT(DECIMAL(38,18), ' + QUOTENAME(@column_name) + N'))) = 0
-                            OR LEN(
-                                REVERSE(
-                                    SUBSTRING(
-                                        REVERSE(CONVERT(VARCHAR(100), TRY_CONVERT(DECIMAL(38,18), ' + QUOTENAME(@column_name) + N'))),
-                                        1,
-                                        CHARINDEX(''.'', REVERSE(CONVERT(VARCHAR(100), TRY_CONVERT(DECIMAL(38,18), ' + QUOTENAME(@column_name) + N')))) - 1
-                                    )
-                                )
-                            ) <= @decimal_places_in
-                         )
-                        THEN 1 ELSE 0 END)
-                FROM ' + QUOTENAME(@schema_name) + N'.' + QUOTENAME(@table_name) + N';';
-
-            /* Simpler and robust precision calculation using numeric multiplication.
-               A value passes when rounding it to the configured scale does not change it. */
             SET @sql = N'
                 SELECT
                     @records_tested_out = COUNT(*),

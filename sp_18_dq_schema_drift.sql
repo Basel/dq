@@ -1,4 +1,4 @@
-CREATE PROCEDURE [dq].[sp_dq_schema_drift]
+CREATE PROCEDURE [dq].[sp_18_dq_schema_drift]
     @execution_id INT
 AS
 BEGIN

@@ -12,7 +12,7 @@
     This rule is intentionally generic and can be used for domains,
     codes, identifiers, file names, or other suffix-based requirements.
 */
-CREATE PROCEDURE [dq].[sp_dq_valid_suffix]
+CREATE PROCEDURE [dq].[sp_10_dq_valid_suffix]
     @execution_id INT
 AS
 BEGIN

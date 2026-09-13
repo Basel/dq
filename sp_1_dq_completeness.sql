@@ -10,7 +10,7 @@
     Severity: Low=1, Medium=2, High=3, Critical=4.
     Significance ranges from 1 to 5.
 */
-CREATE PROCEDURE [dq].[sp_dq_completeness]
+CREATE PROCEDURE [dq].[sp_1_dq_completeness]
     @execution_id INT
 AS
 BEGIN
@@ -37,7 +37,6 @@ BEGIN
         @execution_time_ms INT,
         @parameter_value VARCHAR(500);
 
-    -- Select all active checks configured for the COMPLETENESS rule.
     DECLARE completeness_cursor CURSOR FOR
     SELECT
         c.check_id,
@@ -77,7 +76,6 @@ BEGIN
         BEGIN TRY
             SET @start_time = SYSDATETIME();
 
-            -- Build the validation query according to the blank-value setting.
             IF @treat_blank_as_null = 1
             BEGIN
                 SET @sql = N'
@@ -116,7 +114,6 @@ BEGIN
                     CAST(@records_passed AS DECIMAL(18,4)) / @records_tested
                     AS DECIMAL(5,2));
 
-            -- Convert the score to PASS/WARNING/FAIL using the configured thresholds.
             IF @quality_percentage >= @warning_threshold
                 SET @status = 'PASS';
             ELSE IF @quality_percentage >= @failure_threshold
@@ -139,7 +136,6 @@ BEGIN
             );
         END TRY
         BEGIN CATCH
-            -- Capture the error as a result so one failed check does not stop the run.
             SET @execution_time_ms = DATEDIFF(MILLISECOND, @start_time, SYSDATETIME());
 
             INSERT INTO dq.dq_result (

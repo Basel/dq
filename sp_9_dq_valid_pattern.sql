@@ -11,7 +11,7 @@
 
     The comparison is evaluated per row first and aggregated afterwards.
 */
-CREATE PROCEDURE [dq].[sp_dq_valid_pattern]
+CREATE PROCEDURE [dq].[sp_9_dq_valid_pattern]
     @execution_id INT
 AS
 BEGIN
@@ -44,11 +44,6 @@ BEGIN
         BEGIN TRY
             SET @start_time = SYSDATETIME();
 
-            /*
-               Validate each row in a derived table. This avoids SQL Server's
-               restriction on using a subquery directly inside an aggregate
-               expression such as SUM(CASE WHEN EXISTS(...) THEN 1 END).
-            */
             SET @sql = N'
                 WITH RowValidation AS
                 (

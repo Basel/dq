@@ -1,4 +1,4 @@
-CREATE PROCEDURE [dq].[sp_dq_accuracy]
+CREATE PROCEDURE [dq].[sp_15_dq_accuracy]
     @execution_id INT
 AS
 BEGIN

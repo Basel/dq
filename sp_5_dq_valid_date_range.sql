@@ -4,7 +4,7 @@
     Checks that configured date values fall between MIN_DATE and MAX_DATE.
     Supports literal dates plus the dynamic MAX_DATE value GETDATE/TODAY.
 */
-CREATE PROCEDURE [dq].[sp_dq_valid_date_range]
+CREATE PROCEDURE [dq].[sp_5_dq_valid_date_range]
     @execution_id INT
 AS
 BEGIN

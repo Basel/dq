@@ -5,7 +5,7 @@
     table/column. NULL source values are treated as valid by this rule; use
     COMPLETENESS separately when NULLs are not allowed.
 */
-CREATE PROCEDURE [dq].[sp_dq_referential]
+CREATE PROCEDURE [dq].[sp_14_dq_referential]
     @execution_id INT
 AS
 BEGIN
@@ -40,7 +40,6 @@ BEGIN
         BEGIN TRY
             SET @start_time = SYSDATETIME();
 
-            /* Evaluate referential validity per row, then aggregate the flags. */
             SET @sql = N'
                 WITH RowValidation AS
                 (

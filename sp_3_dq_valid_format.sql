@@ -1,4 +1,4 @@
-CREATE PROCEDURE [dq].[sp_dq_valid_format]
+CREATE PROCEDURE [dq].[sp_3_dq_valid_format]
     @execution_id INT
 AS
 BEGIN
@@ -110,7 +110,6 @@ BEGIN
                 SET @status = 'FAIL';
 
             SET @q_weight = @severity_code * @significance;
-
             SET @execution_time_ms = DATEDIFF(MILLISECOND, @start_time, SYSDATETIME());
 
             INSERT INTO dq.dq_result (
