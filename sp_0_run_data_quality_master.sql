@@ -40,8 +40,9 @@ BEGIN
         EXEC dq.sp_16_dq_consistency @execution_id = @execution_id;
         EXEC dq.sp_17_dq_volume @execution_id = @execution_id;
         EXEC dq.sp_18_dq_schema_drift @execution_id = @execution_id;
-        EXEC dq.sp_20_dq_capture_issues @execution_id = @execution_id;
         EXEC dq.sp_19_dq_overall @execution_id = @execution_id;
+        EXEC dq.sp_20_dq_capture_issues @execution_id = @execution_id;
+
 
         UPDATE dq.dq_execution
         SET end_time = SYSDATETIME(), status = 'COMPLETED'
